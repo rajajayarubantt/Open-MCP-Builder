@@ -1,0 +1,7 @@
+{
+  "name": "GetPokemon",
+  "method": "GET",
+  "path": "/api/v2/pokemon/{name}",
+  "description": "Fetch a pokemon by name from PokeAPI",
+  "parameters": ["name"]
+}
