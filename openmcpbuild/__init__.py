@@ -7,7 +7,7 @@ Model Context Protocol (MCP) servers from enterprise APIs.
 
 __version__ = "0.1.0"
 __author__ = "OpenMCPBuilder Contributors"
-__email__ = "rajajayarubantt@example.com"
+__email__ = "rajajayarubant@gmail.com"
 
 def __getattr__(name):
     # CLI help and package metadata must not initialize the application or database.
