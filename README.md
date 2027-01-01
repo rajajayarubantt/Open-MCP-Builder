@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" alt="OpenMCPBuild discovering five tools from an OpenAPI spec, testing one, saving an MCP server and starting it" width="100%">
+  <img src="https://raw.githubusercontent.com/rajajayarubantt/Open-MCP-Builder/main/docs/assets/demo.gif" alt="OpenMCPBuild discovering five tools from an OpenAPI spec, testing one, saving an MCP server and starting it" width="100%">
 </p>
 <p align="center"><sub>Recorded from the real app against a small demo Bookstore API: from an OpenAPI URL to a running MCP server.</sub></p>
 
@@ -49,7 +49,7 @@ Questions, answered below:
 ## How do I get started?
 
 <p align="center">
-  <img src="docs/assets/quickstart.svg" alt="Terminal: install openmcpbuild, run openmcpbuild serve, then discover, test and serve tools" width="88%">
+  <img src="https://raw.githubusercontent.com/rajajayarubantt/Open-MCP-Builder/main/docs/assets/quickstart.svg" alt="Terminal: install openmcpbuild, run openmcpbuild serve, then discover, test and serve tools" width="88%">
 </p>
 
 1. **Add a source.** In Connector Studio, choose a source type and give its URL or definition.
@@ -57,10 +57,10 @@ Questions, answered below:
 3. **Test.** Open a tool, enter JSON input and run it.
 4. **Save and start.** Choose authentication, save the server, press **Start** and copy the endpoint.
 
-<p align="center"><img src="docs/assets/studio-review.png" alt="Five discovered tools labelled read, write and destructive" width="92%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/rajajayarubantt/Open-MCP-Builder/main/docs/assets/studio-review.png" alt="Five discovered tools labelled read, write and destructive" width="92%"></p>
 <p align="center"><sub>Every discovered tool is labelled read, write or destructive before you save.</sub></p>
 
-<p align="center"><img src="docs/assets/tool-test.png" alt="Testing a tool and seeing the JSON response" width="92%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/rajajayarubantt/Open-MCP-Builder/main/docs/assets/tool-test.png" alt="Testing a tool and seeing the JSON response" width="92%"></p>
 <p align="center"><sub>A test sends a real request, so take care with tools that change data.</sub></p>
 
 ### Install from source
@@ -96,7 +96,7 @@ sequenceDiagram
 
 <p align="center"><sub>Each saved server runs as its own process. OpenMCPBuild needs to stay running.</sub></p>
 
-<p align="center"><img src="docs/assets/server-running.png" alt="A running server with its SSE endpoint" width="92%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/rajajayarubantt/Open-MCP-Builder/main/docs/assets/server-running.png" alt="A running server with its SSE endpoint" width="92%"></p>
 <p align="center"><sub>A running server and the endpoint you give your client.</sub></p>
 
 ## Which sources can I connect?
@@ -134,7 +134,7 @@ To chat with a server in the browser, open **Playground**. It needs an LLM key (
 
 ## What else is in the app?
 
-<p align="center"><img src="docs/assets/dashboard.png" alt="Dashboard showing connectors, tools, servers and running servers" width="92%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/rajajayarubantt/Open-MCP-Builder/main/docs/assets/dashboard.png" alt="Dashboard showing connectors, tools, servers and running servers" width="92%"></p>
 <p align="center"><sub>A dashboard with live counts, light and dark themes, and a command palette on Ctrl/⌘ + K.</sub></p>
 
 ## Commands
