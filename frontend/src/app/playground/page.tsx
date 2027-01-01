@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api";
 
 export default function PlaygroundPage() {
   const [servers, setServers] = useState<any[]>([]);
   const [selectedServer, setSelectedServer] = useState<string>("");
   const [runningServers, setRunningServers] = useState<Record<string, any>>({});
-  
+
   const [messages, setMessages] = useState<any[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -23,15 +24,15 @@ export default function PlaygroundPage() {
 
   const fetchServers = async () => {
     try {
-      const res = await fetch("http://localhost:8000/api/v1/mcp_servers/");
+      const res = await api.listMcpServers();
       if (res.ok) {
         const data = await res.json();
         setServers(data);
-        
+
         // Check running status for each
         const running: Record<string, any> = {};
         for (const s of data) {
-          const sRes = await fetch(`http://localhost:8000/api/v1/mcp-runtime/${s.id}/status`);
+          const sRes = await api.getServerStatus(s.id);
           if (sRes.ok) {
             const sData = await sRes.json();
             if (sData.status === "running") {
@@ -51,23 +52,19 @@ export default function PlaygroundPage() {
 
   const handleSend = async () => {
     if (!input.trim() || !selectedServer) return;
-    
+
     const userMsg = { role: "user", content: input };
     setMessages(prev => [...prev, userMsg]);
     setInput("");
     setIsLoading(true);
-    
+
     try {
-      const res = await fetch("http://localhost:8000/api/v1/playground/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          server_id: selectedServer,
-          message: input,
-          history: messages.filter(m => m.role === "user" || m.role === "assistant")
-        })
+      const res = await api.playgroundChat({
+        server_id: selectedServer,
+        message: input,
+        history: messages.filter(m => m.role === "user" || m.role === "assistant")
       });
-      
+
       if (res.ok) {
         const data = await res.json();
         setMessages(prev => [...prev, { role: "assistant", content: data.response }]);
@@ -119,8 +116,8 @@ export default function PlaygroundPage() {
             messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[80%] rounded-2xl p-4 ${
-                  m.role === 'user' 
-                    ? 'bg-indigo-600 text-white rounded-br-none' 
+                  m.role === 'user'
+                    ? 'bg-indigo-600 text-white rounded-br-none'
                     : 'bg-zinc-800 text-zinc-200 border border-white/10 rounded-bl-none'
                 }`}>
                   <div className="text-xs opacity-50 mb-1 uppercase font-semibold">{m.role}</div>
@@ -141,7 +138,7 @@ export default function PlaygroundPage() {
           )}
           <div ref={messagesEndRef} />
         </div>
-        
+
         <div className="p-4 bg-black border-t border-white/10 flex gap-2">
           <input
             type="text"
@@ -152,7 +149,7 @@ export default function PlaygroundPage() {
             onKeyDown={(e) => e.key === "Enter" && handleSend()}
             disabled={!selectedServer || !runningServers[selectedServer] || isLoading}
           />
-          <Button 
+          <Button
             onClick={handleSend}
             disabled={!selectedServer || !runningServers[selectedServer] || isLoading || !input.trim()}
             className="bg-indigo-600 hover:bg-indigo-700 px-8"

@@ -1,27 +1,24 @@
 "use client";
+import { Activity, ArrowRight, ArrowUpRight, Blocks, Cable, Code2, Layers, MessageSquare, Plus, Server, Sparkles, Workflow } from "lucide-react";
+import { AppLink, useWorkspace } from "@/components/workspace-provider";
+import { Button } from "@/components/ui/button";
+import { Badge, EmptyState, ErrorBanner, PageHeader } from "@/components/ui/workbench";
+import { dateLabel, sourceLabels } from "@/lib/types";
 
 export default function DashboardPage() {
-  return (
-    <div className="p-8 max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <header>
-        <h2 className="text-3xl font-bold">Dashboard</h2>
-        <p className="text-zinc-400 mt-2">Overview of your MCP Gateways and Tools.</p>
-      </header>
-      
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="p-6 rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm">
-          <h3 className="text-lg font-medium text-zinc-300">Active Connectors</h3>
-          <p className="text-4xl font-bold mt-2 text-indigo-400">0</p>
-        </div>
-        <div className="p-6 rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm">
-          <h3 className="text-lg font-medium text-zinc-300">Generated Tools</h3>
-          <p className="text-4xl font-bold mt-2 text-purple-400">0</p>
-        </div>
-        <div className="p-6 rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm">
-          <h3 className="text-lg font-medium text-zinc-300">Total Invocations</h3>
-          <p className="text-4xl font-bold mt-2 text-green-400">0</p>
-        </div>
-      </div>
-    </div>
-  );
+  const { summary, loading, error, refresh } = useWorkspace();
+  const stats = [
+    { label: "Connectors", key: "connectors" as const, icon: Cable, caption: "Sources in your workspace", href: "/connectors/" },
+    { label: "Discovered tools", key: "tools" as const, icon: Code2, caption: "Ready to build with", href: "/connectors/" },
+    { label: "MCP servers", key: "servers" as const, icon: Server, caption: "Your saved configurations", href: "/mcp-servers/" },
+    { label: "Running now", key: "running" as const, icon: Activity, caption: "Live and ready to connect", href: "/mcp-servers/" },
+  ];
+  const recent = [...(summary?.connectors || []).map(item => ({ ...item, kind: "connector" })), ...(summary?.servers || []).map(item => ({ ...item, kind: "server" }))].sort((a,b) => b.created_at.localeCompare(a.created_at)).slice(0, 5);
+  return <div className="page"><PageHeader eyebrow="YOUR WORKSPACE, AT A GLANCE" title="A good place to build." description="Bring your APIs, tools, and AI together." actions={<Button asChild><AppLink href="/connectors/?new=1"><Plus size={15} />New connector</AppLink></Button>} />
+    {error && !summary && <ErrorBanner message={error} retry={() => void refresh()} />}
+    <section className="hero"><div><div className="eyebrow">CONNECTED POSSIBILITIES</div><h2>Your APIs. A whole new way to use them.</h2><p>Turn the services you already use into tools your AI can work with. One connection at a time.</p><Button asChild><AppLink href="/connectors/?new=1">Build a connector <ArrowRight size={14} /></AppLink></Button></div><div className="hero-art" aria-hidden="true"><div className="hero-orbit" /><div className="hero-orbit second" /><div className="hero-core"><Workflow size={35} /></div><div className="hero-satellite first"><Code2 size={17} /></div><div className="hero-satellite last"><Sparkles size={17} /></div></div></section>
+    <section className="stats-grid" aria-label="Workspace statistics">{stats.map(stat => <AppLink className="panel stat-card" href={stat.href} key={stat.key}><div className="stat-top"><span>{stat.label}</span><div className="stat-icon"><stat.icon size={16} /></div><div className="stat-number">{summary ? summary.counts[stat.key] : loading ? "?" : "?"}</div><div className="stat-caption">{stat.caption}</div></AppLink>)}</section>
+    <div className="two-columns"><div className="stack"><section className="panel"><div className="panel-header"><div><h2>Recently added</h2><p>Your latest connections and creations.</p></div><Layers size={17} className="muted" /></div>{recent.length ? recent.map(item => <AppLink key={`${item.kind}-${item.id}`} href={item.kind === "server" ? `/mcp-servers/?server=${item.id}` : `/connectors/?connector=${item.id}`} className="resource-row"><span className="resource-icon">{item.kind === "server" ? <Server size={17} /> : <Blocks size={17} />}</span><span className="resource-copy"><strong>{item.name}</strong><small>{sourceLabels[item.source_type] || item.source_type} ? {item.tool_count} tools</small></span><time>{dateLabel(item.created_at)}</time><ArrowUpRight size={14} className="muted" /></AppLink>) : <EmptyState icon={<Cable size={23} />} title={loading ? "Loading your workspace" : "Your first connection starts here"} description="Connect an API or a service, discover its tools, and create your first MCP server."><Button variant="outline" asChild><AppLink href="/connectors/?new=1">Create a connector</AppLink></Button></EmptyState>}</section><section className="panel"><div className="panel-header"><div><h2>Runtime activity</h2><p>Live servers in this workspace.</p></div><Badge tone={summary?.counts.running ? "green" : "neutral"}>{summary ? `${summary.counts.running} running` : "Unavailable"}</Badge></div>{summary?.servers.filter(server => summary.running_servers[server.id]).length ? summary.servers.filter(server => summary.running_servers[server.id]).map(server => <AppLink key={server.id} href={`/mcp-servers/?server=${server.id}`} className="resource-row"><span className="resource-icon"><Activity size={17} /></span><span className="resource-copy"><strong>{server.name}</strong><small>Port {summary.running_servers[server.id].port}</small></span><Badge tone="green">Running</Badge></AppLink>) : <div className="panel-pad"><p className="muted">{summary ? "No servers running. Start one from MCP Servers when you are ready to connect." : "Runtime status will appear when the workspace connects."}</p></div>}</section></div>
+    <div className="stack"><div><div className="section-heading"><h2>Make your next move</h2></div><div className="stack-sm"><AppLink className="quick-row" href="/connectors/?new=1"><Blocks size={20} /><div><strong>Connect a new source</strong><p>Seven adapters. Plenty of possibilities.</p></div><ArrowUpRight size={15} /></AppLink><AppLink className="quick-row" href="/mcp-servers/"><Server size={20} /><div><strong>Manage your servers</strong><p>Configure, launch, and export.</p></div><ArrowUpRight size={15} /></AppLink><AppLink className="quick-row" href="/playground/"><MessageSquare size={20} /><div><strong>Try it in Playground</strong><p>Have a conversation with your tools.</p></div><ArrowUpRight size={15} /></AppLink></div></div><div className="panel panel-pad"><div className="eyebrow">A SMALL SHORTCUT</div><h3>Find your flow, faster.</h3><p className="muted" style={{marginTop:10}}>Use <kbd>? / Ctrl K</kbd> to jump to a page, find a server, or start something new.</p></div></div></div>
+  </div>;
 }
