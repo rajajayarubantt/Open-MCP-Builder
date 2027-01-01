@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Activity, ArrowUpRight, Blocks, ChevronRight, Command, House, Keyboard, Menu, MessageSquare, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Server, Sun, Workflow } from "lucide-react";
+import { Activity, ArrowUpRight, Blocks, ChevronRight, House, Keyboard, Menu, MessageSquare, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Server, Sun, Workflow } from "lucide-react";
 import { AppLink, useWorkspace, WorkspaceProvider } from "./workspace-provider";
 import { Dialog, IconButton, SearchField } from "./ui/workbench";
 

@@ -1,163 +1,105 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Copy, Download, MessageSquare, Plus, RotateCcw, Send, Server } from "lucide-react";
+import { api, readJson } from "@/lib/api";
+import { errorMessage, type Conversation, type Message } from "@/lib/types";
+import { AppLink, useWorkspace } from "@/components/workspace-provider";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api";
+import { Badge, CodeBlock, EmptyState, ErrorBanner, IconButton, Loading, PageHeader } from "@/components/ui/workbench";
 
-export default function PlaygroundPage() {
-  const [servers, setServers] = useState<any[]>([]);
-  const [selectedServer, setSelectedServer] = useState<string>("");
-  const [runningServers, setRunningServers] = useState<Record<string, any>>({});
+const blank: Conversation = { messages: [], input: "" };
+const prompts = ["What tools do you have?", "Show me an example of what you can do.", "Which tools only read data?"];
 
-  const [messages, setMessages] = useState<any[]>([]);
-  const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    fetchServers();
-  }, []);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
-  const fetchServers = async () => {
-    try {
-      const res = await api.listMcpServers();
-      if (res.ok) {
-        const data = await res.json();
-        setServers(data);
-
-        // Check running status for each
-        const running: Record<string, any> = {};
-        for (const s of data) {
-          const sRes = await api.getServerStatus(s.id);
-          if (sRes.ok) {
-            const sData = await sRes.json();
-            if (sData.status === "running") {
-              running[s.id] = sData;
-            }
-          }
-        }
-        setRunningServers(running);
-        if (Object.keys(running).length > 0) {
-          setSelectedServer(Object.keys(running)[0]);
-        }
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleSend = async () => {
-    if (!input.trim() || !selectedServer) return;
-
-    const userMsg = { role: "user", content: input };
-    setMessages(prev => [...prev, userMsg]);
-    setInput("");
-    setIsLoading(true);
-
-    try {
-      const res = await api.playgroundChat({
-        server_id: selectedServer,
-        message: input,
-        history: messages.filter(m => m.role === "user" || m.role === "assistant")
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        setMessages(prev => [...prev, { role: "assistant", content: data.response }]);
-      } else {
-        const err = await res.json();
-        setMessages(prev => [...prev, { role: "assistant", content: `Error: ${err.detail || 'Failed to communicate'}` }]);
-      }
-    } catch (e: any) {
-      setMessages(prev => [...prev, { role: "assistant", content: `Error: ${e.message}` }]);
-    }
-    setIsLoading(false);
-  };
-
-  return (
-    <div className="p-8 max-w-4xl mx-auto h-[calc(100vh-4rem)] flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <header className="mb-6">
-        <h2 className="text-3xl font-bold">Playground</h2>
-        <p className="text-zinc-400 mt-2">
-          Chat with an AI agent connected to your MCP Server. The AI will autonomously invoke the server's tools to answer your queries.
-        </p>
-      </header>
-
-      <div className="mb-4 flex items-center gap-4 bg-black/40 p-4 rounded-xl border border-white/10">
-        <div className="font-semibold text-zinc-300">Target Server:</div>
-        <select
-          className="bg-black border border-white/20 rounded p-2 text-white flex-1 focus:border-indigo-500 outline-none"
-          value={selectedServer}
-          onChange={(e) => setSelectedServer(e.target.value)}
-        >
-          <option value="" disabled>Select a running server...</option>
-          {servers.map(s => (
-            <option key={s.id} value={s.id} disabled={!runningServers[s.id]}>
-              {s.name} {runningServers[s.id] ? "(Running)" : "(Stopped)"}
-            </option>
-          ))}
-        </select>
-        {!runningServers[selectedServer] && selectedServer && (
-          <div className="text-red-400 text-sm">Server is not running. Start it in MCP Servers.</div>
-        )}
-      </div>
-
-      <div className="flex-1 bg-black/40 border border-white/10 rounded-xl overflow-hidden flex flex-col shadow-2xl">
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          {messages.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-zinc-500 italic">
-              Start chatting. Ask the agent to use a tool from the selected server.
-            </div>
-          ) : (
-            messages.map((m, i) => (
-              <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[80%] rounded-2xl p-4 ${
-                  m.role === 'user'
-                    ? 'bg-indigo-600 text-white rounded-br-none'
-                    : 'bg-zinc-800 text-zinc-200 border border-white/10 rounded-bl-none'
-                }`}>
-                  <div className="text-xs opacity-50 mb-1 uppercase font-semibold">{m.role}</div>
-                  <div className="whitespace-pre-wrap">{m.content}</div>
-                </div>
-              </div>
-            ))
-          )}
-          {isLoading && (
-            <div className="flex justify-start">
-              <div className="bg-zinc-800 text-zinc-400 border border-white/10 rounded-2xl rounded-bl-none p-4 flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" />
-                <div className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" style={{animationDelay: "0.2s"}} />
-                <div className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" style={{animationDelay: "0.4s"}} />
-                <span className="ml-2 text-sm">Agent is thinking (and possibly calling tools)...</span>
-              </div>
-            </div>
-          )}
-          <div ref={messagesEndRef} />
-        </div>
-
-        <div className="p-4 bg-black border-t border-white/10 flex gap-2">
-          <input
-            type="text"
-            className="flex-1 bg-zinc-900 border border-white/10 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-indigo-500 transition-colors"
-            placeholder="Ask a question..."
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSend()}
-            disabled={!selectedServer || !runningServers[selectedServer] || isLoading}
-          />
-          <Button
-            onClick={handleSend}
-            disabled={!selectedServer || !runningServers[selectedServer] || isLoading || !input.trim()}
-            className="bg-indigo-600 hover:bg-indigo-700 px-8"
-          >
-            Send
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
+/** Renders fenced code as code blocks and everything else as plain text. No HTML injection. */
+function MessageText({ content, onCopy }: { content: string; onCopy: (text: string) => void }) {
+  return <div className="message-text">{content.split(/```[^\n`]*\n([\s\S]*?)(?:```|$)/g).map((part, index) => {
+    if (!part.trim()) return null;
+    if (index % 2 === 0) return <span key={index}>{part.trim()}</span>;
+    const code = part.replace(/\n$/, "");
+    return <CodeBlock key={index} value={code} onCopy={() => onCopy(code)} />;
+  })}</div>;
 }
+
+function Playground() {
+  const params = useSearchParams();
+  const { summary, loading, error, refresh, confirm, copy, conversations, setConversations } = useWorkspace();
+  const [picked, setPicked] = useState(params.get("server") || "");
+  const end = useRef<HTMLDivElement>(null);
+  const servers = summary?.servers || [];
+  const isRunning = (id: string) => !!summary?.running_servers[id];
+  const selected = servers.find(item => item.id === picked) || servers.find(item => isRunning(item.id));
+  const id = selected?.id || "";
+  const running = !!id && isRunning(id);
+  const chat = conversations[id] || blank;
+
+  // Keep the first automatic choice, so a runtime change never switches conversations silently.
+  useEffect(() => { if (id && id !== picked) Promise.resolve().then(() => setPicked(id)); }, [id, picked]);
+  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [chat.messages.length, chat.pending, chat.error]);
+
+  const update = (key: string, change: (current: Conversation) => Conversation) =>
+    setConversations(all => ({ ...all, [key]: change(all[key] || blank) }));
+
+  const deliver = async (key: string, history: Message[], content: string) => {
+    update(key, current => ({ ...current, messages: [...history, { role: "user", content }], pending: true, error: "", retry: undefined }));
+    try {
+      const data = await readJson<{ response: string | null }>(await api.playgroundChat({ server_id: key, message: content, history }));
+      update(key, current => ({ ...current, pending: false, messages: [...current.messages, { role: "assistant", content: data.response || "(The agent returned an empty response.)" }] }));
+    } catch (error) {
+      update(key, current => ({ ...current, pending: false, error: errorMessage(error), retry: content }));
+    }
+  };
+  // A failed message stays visible until it is retried or replaced, and is never sent twice.
+  const delivered = () => chat.retry !== undefined ? chat.messages.slice(0, -1) : chat.messages;
+  const send = () => {
+    const content = chat.input.trim();
+    if (!content || !running || chat.pending) return;
+    const history = delivered();
+    update(id, current => ({ ...current, input: "" }));
+    void deliver(id, history, content);
+  };
+  const retry = () => { if (chat.retry !== undefined && running && !chat.pending) void deliver(id, delivered(), chat.retry); };
+  const newChat = async () => {
+    if (chat.messages.length && !await confirm({ title: "Start a new chat?", description: "This conversation will be cleared. Download it first if you want to keep it.", accept: "Clear chat", destructive: true })) return;
+    update(id, () => blank);
+  };
+  const download = () => {
+    if (!selected) return;
+    const text = [`# ${selected.name} — Playground transcript`, ...chat.messages.map(message => `## ${message.role === "user" ? "You" : "Agent"}\n\n${message.content}`)].join("\n\n");
+    const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = `${selected.name.replace(/[^a-zA-Z0-9_-]/g, "_")}_chat.md`; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  return <div className="page chat-page">
+    <PageHeader eyebrow="PUT YOUR TOOLS TO WORK" title="Playground" description="Talk to an agent connected to one of your running servers." actions={<><Button variant="outline" disabled={!chat.messages.length} onClick={download}><Download size={14} />Transcript</Button><Button variant="outline" disabled={!chat.messages.length || chat.pending} onClick={() => void newChat()}><Plus size={15} />New chat</Button></>} />
+    {error && !summary && <ErrorBanner message={error} retry={() => void refresh()} />}
+    <section className="panel chat-layout">
+      <div className="chat-serverbar">
+        <div className="actions"><Server size={16} className="muted" /><select aria-label="Target server" value={id} onChange={event => setPicked(event.target.value)}><option value="" disabled>Select a server…</option>{servers.map(item => <option key={item.id} value={item.id}>{item.name} ({isRunning(item.id) ? "Running" : "Stopped"})</option>)}</select></div>
+        {selected && <div className="actions"><Badge tone={running ? "green" : "neutral"}>{running ? "Running" : "Stopped"}</Badge>{!running && <Button size="sm" variant="outline" asChild><AppLink href={`/mcp-servers/?server=${encodeURIComponent(id)}`}>Start this server</AppLink></Button>}</div>}
+      </div>
+      <div className="chat-messages" role="log" aria-label="Conversation">
+        {loading && !summary ? <Loading label="Checking your servers…" /> : !chat.messages.length ? <EmptyState icon={<MessageSquare size={24} />} title={running ? "What would you like to try?" : "Start a server to begin."} description={running ? "The agent can call this server’s tools to answer. Calls run against your real source." : "Start one of your servers from MCP Servers, then choose it above."}>
+          {running ? <div className="chat-prompts">{prompts.map(prompt => <Button key={prompt} size="sm" variant="outline" onClick={() => update(id, current => ({ ...current, input: prompt }))}>{prompt}</Button>)}</div> : <Button asChild><AppLink href="/mcp-servers/">Open MCP Servers</AppLink></Button>}
+        </EmptyState> : chat.messages.map((message, index) => <article className={`chat-message ${message.role}`} key={index}>
+          <div className="message-avatar" aria-hidden="true">{message.role === "user" ? "You" : "AI"}</div>
+          <div className="message-content"><div className="message-heading"><strong>{message.role === "user" ? "You" : "Agent"}</strong><IconButton label="Copy message" onClick={() => void copy(message.content)}><Copy size={13} /></IconButton></div><MessageText content={message.content} onCopy={text => void copy(text)} /></div>
+        </article>)}
+        {chat.pending && <Loading label="Waiting for the agent…" />}
+        <div ref={end} />
+      </div>
+      <div className="chat-composer">
+        {chat.error && <div className="error-banner" role="alert"><span>{chat.error}</span><Button size="sm" variant="outline" disabled={!running || chat.pending} onClick={retry}><RotateCcw size={13} />Retry</Button></div>}
+        <div className="composer-input">
+          <textarea aria-label="Message" rows={2} value={chat.input} disabled={!running} placeholder={running ? "Ask a question…" : "Choose a running server to chat"} onChange={event => update(id, current => ({ ...current, input: event.target.value }))} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); } }} />
+          <Button disabled={!running || chat.pending || !chat.input.trim()} onClick={send}><Send size={14} />Send</Button>
+        </div>
+        <div className="composer-caption"><span>Chats stay in memory and are cleared when you reload.</span><span>Enter to send · Shift + Enter for a new line</span></div>
+      </div>
+    </section>
+  </div>;
+}
+export default function PlaygroundPage() { return <Suspense fallback={<Loading />}><Playground /></Suspense>; }

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340" role="img">
+<title>Quick start</title><desc>Install openmcpbuild, run it, then discover, test and serve tools from the web UI.</desc>
+<style>.bg{fill:#0d0f15}.bar{fill:#181b24}text{font:15px ui-monospace,'Cascadia Code','SF Mono',Menlo,Consolas,monospace;white-space:pre}.t{fill:#e9ecf5}.p{fill:#94a6ff}.ok{fill:#70cfa3}.d{fill:#9aa3b8}.c{fill:#6b7388}.title{font-size:13px;fill:#9aa3b8}.l0{animation:a0 16s steps(1) infinite}@keyframes a0{0%,4%{opacity:0}5%,100%{opacity:1}}.l1{animation:a1 16s steps(1) infinite}@keyframes a1{0%,12%{opacity:0}13%,100%{opacity:1}}.l2{animation:a2 16s steps(1) infinite}@keyframes a2{0%,20%{opacity:0}21%,100%{opacity:1}}.l3{animation:a3 16s steps(1) infinite}@keyframes a3{0%,28%{opacity:0}29%,100%{opacity:1}}.l4{animation:a4 16s steps(1) infinite}@keyframes a4{0%,36%{opacity:0}37%,100%{opacity:1}}.l5{animation:a5 16s steps(1) infinite}@keyframes a5{0%,44%{opacity:0}45%,100%{opacity:1}}.l6{animation:a6 16s steps(1) infinite}@keyframes a6{0%,52%{opacity:0}53%,100%{opacity:1}}.l7{animation:a7 16s steps(1) infinite}@keyframes a7{0%,60%{opacity:0}61%,100%{opacity:1}}@media (prefers-reduced-motion:reduce){text{animation:none!important}}</style>
+<rect class="bg" width="880" height="340" rx="14"/><path class="bar" d="M0 14A14 14 0 0 1 14 0H866A14 14 0 0 1 880 14V42H0Z"/>
+<circle cx="24" cy="21" r="6" fill="#ff5f57"/><circle cx="44" cy="21" r="6" fill="#febc2e"/><circle cx="64" cy="21" r="6" fill="#28c840"/>
+<text class="title" x="440" y="26" text-anchor="middle">your terminal</text>
+<text class="l0" x="24" y="82" xml:space="preserve"><tspan class="p">$ </tspan><tspan class="t">pip install openmcpbuild</tspan></text>
+<text class="l1" x="24" y="108" xml:space="preserve"><tspan class="d">Successfully installed openmcpbuild-0.1.0</tspan></text>
+<text class="l2" x="24" y="148" xml:space="preserve"><tspan class="p">$ </tspan><tspan class="t">openmcpbuild serve</tspan></text>
+<text class="l3" x="24" y="174" xml:space="preserve"><tspan class="d">Starting OpenMCPBuild on port 8000</tspan></text>
+<text class="l4" x="24" y="214" xml:space="preserve"><tspan class="c"># open http://localhost:8000</tspan></text>
+<text class="l5" x="24" y="240" xml:space="preserve"><tspan class="ok">✓ </tspan><tspan class="t">Discovered 5 tools from openapi.json</tspan></text>
+<text class="l6" x="24" y="266" xml:space="preserve"><tspan class="ok">✓ </tspan><tspan class="t">Tool test returned 200</tspan></text>
+<text class="l7" x="24" y="292" xml:space="preserve"><tspan class="ok">✓ </tspan><tspan class="t">MCP server live at http://localhost:9000/sse</tspan></text>
+<rect x="24" y="306" width="9" height="17" fill="#94a6ff"><animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/></rect>
+</svg>

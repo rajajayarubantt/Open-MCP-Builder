@@ -1,287 +1,192 @@
-# OpenMCPBuild
+<h1 align="center">OpenMCPBuild: turn the APIs you already have into MCP servers</h1>
 
-**Unified MCP Server Builder with Web UI** - A single pip-installable package for building, managing, and deploying Model Context Protocol (MCP) servers from enterprise APIs.
+<p align="center"><b>Point it at an API, a database or a Python module. Review the tools. Start an MCP server your AI can use.</b></p>
 
-## Features
+<p align="center">
+  <img alt="Python 3.11 and 3.12" src="https://img.shields.io/badge/python-3.11%20%7C%203.12-3776ab">
+  <img alt="MCP over SSE" src="https://img.shields.io/badge/MCP-SSE-536ce8">
+  <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-orange">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-green"></a>
+  <a href="https://github.com/rajajayarubantt/Open-MCP-Builder/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/rajajayarubantt/Open-MCP-Builder?style=social"></a>
+</p>
 
-- **Single Command Install & Run**: `pip install openmcpbuild && openmcpbuild`
-- **Web-based UI**: Beautiful React interface for connector management and MCP server creation
-- **Multi-Protocol Support**: OpenAPI, GraphQL, gRPC, SOAP, REST, Database, Python SDK
-- **AI-Powered**: Auto-enrich tool descriptions using LLMs
-- **Policy Configuration**: UI fields for access control, masking, rate limits, and retries; enforcement is still under development
-- **Local Storage**: SQLite database, no external database service required
-- **Export**: Generate ZIP packages with Docker files; standalone protocol execution is still being validated
-
-## Quick Start
+<p align="center">
+  <img src="docs/assets/demo.gif" alt="OpenMCPBuild discovering five tools from an OpenAPI spec, testing one, saving an MCP server and starting it" width="100%">
+</p>
+<p align="center"><sub>Recorded from the real app against a small demo Bookstore API: from an OpenAPI URL to a running MCP server.</sub></p>
 
 ```bash
-# Install
-pip install openmcpbuild
-
-# Run (serves both API and UI on port 8000)
-openmcpbuild serve
-
-# Or with auto-reload for development
-openmcpbuild serve --reload
+pip install openmcpbuild    # after the first PyPI release; until then, see "Install from source"
+openmcpbuild serve          # then open http://localhost:8000
 ```
 
-Then open http://localhost:8000 in your browser. The current supported Python range is 3.11-3.12. For an unpublished local build, install `dist/openmcpbuild-0.1.0-py3-none-any.whl`.
+| | |
+|---|---|
+| **No server code to write** | Tools, input schemas and risk labels come from your source definition. |
+| **One command** | The web UI ships inside the Python package. No Node.js to run it. |
+| **Local by design** | Your servers are saved in a SQLite file on your machine. No database service to set up. |
+| **Test before you trust** | Run any tool against the real source from the browser. |
+| **Take it with you** | Export a saved server as a ZIP with Docker files. |
 
-See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for verified behavior and remaining work. This is a local development application; shared-hosting authentication and policy enforcement are unfinished.
+<table align="center">
+  <tr>
+    <td align="center"><h3>7</h3>source types</td>
+    <td align="center"><h3>1</h3>command to start</td>
+    <td align="center"><h3>4</h3>steps from source to server</td>
+    <td align="center"><h3>0</h3>lines of MCP code</td>
+  </tr>
+</table>
+
+Questions, answered below:
+
+- [How do I get started?](#how-do-i-get-started)
+- [What happens when my AI calls a tool?](#what-happens-when-my-ai-calls-a-tool)
+- [Which sources can I connect?](#which-sources-can-i-connect)
+- [How do I connect my MCP client?](#how-do-i-connect-my-mcp-client)
+- [Is my data safe?](#is-my-data-safe)
+- [What does not work yet?](#what-does-not-work-yet)
+
+## How do I get started?
+
+<p align="center">
+  <img src="docs/assets/quickstart.svg" alt="Terminal: install openmcpbuild, run openmcpbuild serve, then discover, test and serve tools" width="88%">
+</p>
+
+1. **Add a source.** In Connector Studio, choose a source type and give its URL or definition.
+2. **Discover and review.** Search the tools, filter by risk, and disable the ones your AI should not have.
+3. **Test.** Open a tool, enter JSON input and run it.
+4. **Save and start.** Choose authentication, save the server, press **Start** and copy the endpoint.
+
+<p align="center"><img src="docs/assets/studio-review.png" alt="Five discovered tools labelled read, write and destructive" width="92%"></p>
+<p align="center"><sub>Every discovered tool is labelled read, write or destructive before you save.</sub></p>
+
+<p align="center"><img src="docs/assets/tool-test.png" alt="Testing a tool and seeing the JSON response" width="92%"></p>
+<p align="center"><sub>A test sends a real request, so take care with tools that change data.</sub></p>
+
+### Install from source
+
+Needs Python 3.11 or 3.12, and Node.js to build the UI once.
+
+```bash
+git clone https://github.com/rajajayarubantt/Open-MCP-Builder.git
+cd Open-MCP-Builder
+pip install -e .
+openmcpbuild build-frontend
+openmcpbuild serve --host 127.0.0.1
+```
+
+## What happens when my AI calls a tool?
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as MCP client
+    participant S as Your MCP server<br/>(port 9000+)
+    participant A as OpenMCPBuild<br/>(port 8000)
+    participant B as Your API or database
+    C->>S: list tools (SSE)
+    S-->>C: enabled tools and schemas
+    C->>S: call a tool with arguments
+    S->>A: execute through the source adapter
+    A->>B: real request, with your credentials
+    B-->>A: response
+    A-->>S: result
+    S-->>C: result as text
+```
+
+<p align="center"><sub>Each saved server runs as its own process. OpenMCPBuild needs to stay running.</sub></p>
+
+<p align="center"><img src="docs/assets/server-running.png" alt="A running server with its SSE endpoint" width="92%"></p>
+<p align="center"><sub>A running server and the endpoint you give your client.</sub></p>
+
+## Which sources can I connect?
+
+| Source | What it reads | Configuration |
+|---|---|---|
+| **OpenAPI** | OpenAPI 3.x specifications | `url` or `spec` |
+| **REST** | Your own endpoint template | `template` or `url` |
+| **GraphQL** | Schema introspection | `url`, optional `headers` |
+| **gRPC** | `.proto` files or server reflection | `proto_url`, `proto_content` or `url` |
+| **SOAP** | WSDL documents | `url` or `wsdl_content` |
+| **Database** | SQL tables | `connection_string` |
+| **Python SDK** | Functions in a module | `module` or `module_path` |
+
+## How do I connect my MCP client?
+
+Start a server and copy its endpoint. Any client that supports the **SSE** transport can use it. With the Python MCP library:
+
+```python
+import asyncio
+from mcp import ClientSession
+from mcp.client.sse import sse_client
+
+async def main():
+    async with sse_client("http://localhost:9000/sse") as streams:
+        async with ClientSession(*streams) as session:
+            await session.initialize()
+            tools = await session.list_tools()
+            print([tool.name for tool in tools.tools])
+
+asyncio.run(main())
+```
+
+To chat with a server in the browser, open **Playground**. It needs an LLM key (see [Configuration](#configuration)).
+
+## What else is in the app?
+
+<p align="center"><img src="docs/assets/dashboard.png" alt="Dashboard showing connectors, tools, servers and running servers" width="92%"></p>
+<p align="center"><sub>A dashboard with live counts, light and dark themes, and a command palette on Ctrl/⌘ + K.</sub></p>
 
 ## Commands
 
-```bash
-# Start the server
-openmcpbuild serve [--host HOST] [--port PORT] [--reload]
-
-# Initialize database
-openmcpbuild init
-
-# Build frontend for production
-openmcpbuild build-frontend
-
-# Show configuration
-openmcpbuild config
-
-# Export a saved MCP server without starting the API
-openmcpbuild export SERVER_ID --output server.zip
-
-# Initialize missing tables (not a versioned schema migration)
-openmcpbuild migrate
-```
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      openmcpbuild serve                      │
-│  ┌──────────────────┐  ┌────────────────────────────────┐  │
-│  │   FastAPI API    │  │     Static React Frontend      │  │
-│  │  (Port 8000)     │  │     (Served by FastAPI)        │  │
-│  │                  │  │                                │  │
-│  │ • Connectors     │  │ • Connector Studio             │  │
-│  │ • MCP Servers    │  │ • MCP Server Management        │  │
-│  │ • Runtime        │  │ • Playground (Chat)            │  │
-│  │ • Playground     │  │                                │  │
-│  └────────┬─────────┘  └────────────────────────────────┘  │
-│           │                                                 │
-│           ▼                                                 │
-│  ┌──────────────────┐  ┌────────────────────────────────┐  │
-│  │   SQLite DB      │  │   MCP Runtime Servers          │  │
-│  │   (File-based)   │  │   (Subprocesses on ports       │  │
-│  │                  │  │    9000+)                       │  │
-│  └──────────────────┘  └────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────┘
-```
-
-## Supported Adapters
-
-| Adapter | Description | Source Config |
-|---------|-------------|---------------|
-| **OpenAPI** | Parse OpenAPI 3.x specs | `url` or `spec` |
-| **GraphQL** | Introspect GraphQL schemas | `url` + optional `headers` |
-| **gRPC** | Parse .proto files or reflection | `proto_url`, `proto_content`, or `url` |
-| **SOAP** | Parse WSDL definitions | `url` or `wsdl_content` |
-| **REST** | Manual endpoint definitions | `template` or `url` |
-| **Database** | Introspect SQL tables | `connection_string` |
-| **SDK** | Inspect Python modules | `module` or `module_path` |
+| Command | What it does |
+|---|---|
+| `openmcpbuild serve [--host] [--port] [--reload]` | Start the API and web UI |
+| `openmcpbuild init` | Create the database |
+| `openmcpbuild migrate` | Create missing tables (not a versioned migration) |
+| `openmcpbuild config` | Show the current configuration |
+| `openmcpbuild export SERVER_ID --output server.zip` | Export a saved server |
+| `openmcpbuild build-frontend` | Rebuild the UI from a source checkout |
 
 ## Configuration
 
-Create a `.env` file in your working directory:
+Everything is optional. Put settings in a `.env` file in the folder you run from ([.env.example](.env.example) lists them).
 
-```env
-# Application
-PROJECT_NAME=OpenMCPBuild
-API_V1_STR=/api/v1
-HOST=0.0.0.0
-PORT=8000
-DEBUG=false
+| Setting | Default | Purpose |
+|---|---|---|
+| `HOST` / `PORT` | `0.0.0.0` / `8000` | Where the app listens |
+| `DATABASE_URL` | `~/.openmcpbuild/openmcpbuild.db` | SQLite database |
+| `ENCRYPTION_KEY` | generated key file | Encrypts saved authentication settings |
+| `LITELLM_API_KEY` | none | LLM key for Playground and AI enrichment |
+| `LITELLM_DEFAULT_MODEL` | `gpt-4o-mini` | Model to use |
+| `MCP_RUNTIME_BASE_PORT` | `9000` | First port for running servers |
 
-# Database (SQLite only)
-DATABASE_URL=sqlite+aiosqlite:///~/.openmcpbuild/openmcpbuild.db
+API documentation is at `/docs` and `/redoc` while the app is running.
 
-# Security - Generate with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-ENCRYPTION_KEY=
+## Is my data safe?
 
-# LiteLLM / AI Smart Discovery
-LITELLM_DEFAULT_MODEL=gpt-4o-mini
-LITELLM_API_BASE=https://api.openai.com/v1
-LITELLM_API_KEY=your-api-key
-```
+- **The app has no login.** By default it listens on all network interfaces. Run `openmcpbuild serve --host 127.0.0.1` unless you mean to share it.
+- **Authentication settings are encrypted** in the database. Back up `encryption.key` with the database.
+- **Source configuration is not encrypted**, including database connection strings and any headers you put there.
+- **Tool tests and Playground send real requests** to your source. Playground also sends your messages and tool results to your LLM provider.
 
-## Development
+## What does not work yet?
 
-When `ENCRYPTION_KEY` is empty, a local `encryption.key` is created beside the SQLite database when credentials are first saved. Back up this key with the database. Credentials saved by the older implementation without a persistent key must be entered again.
+- Access control, masking, rate limit, retry and middleware settings are saved but **not enforced**.
+- OAuth 2.0 and pre-call login depend on adapter support.
+- Exported ZIPs are not yet validated for every source type.
+- OpenAPI tool names come from each operation's `summary`, so they can contain spaces. Some AI clients reject such names.
+- Only the SSE transport is provided.
+- Python 3.13 is not supported.
 
-### Prerequisites
+## More
 
-- Python 3.11 or 3.12 (the pinned LiteLLM version uses cgi, removed in Python 3.13)
-- Node.js compatible with the installed Next.js version (for frontend development only)
+| | |
+|---|---|
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup and tests |
+| [RELEASING.md](RELEASING.md) | Publishing a release to PyPI |
+| [Issues](https://github.com/rajajayarubantt/Open-MCP-Builder/issues) | Bugs and ideas |
 
-### Setup
+If OpenMCPBuild saves you from writing an MCP server by hand, a ⭐ helps other people find it.
 
-```bash
-# Clone and install backend
-git clone <repo>
-cd OpenMCPBuild
-pip install -e ".[dev]"
-
-# Install frontend dependencies
-cd frontend
-npm install
-
-# Build frontend and copy assets into the Python package
-cd ..
-openmcpbuild build-frontend
-
-# Run development servers (two terminals)
-# Terminal 1: Backend with reload
-openmcpbuild serve --reload
-
-# Terminal 2: Frontend dev server
-cd frontend && npm run dev
-```
-
-### Frontend Development
-
-The frontend is a Next.js 16 + React 19 + Tailwind CSS application. The dev server proxies `/api/v1` to `http://127.0.0.1:8000`; set `OPENMCPBUILD_API_ORIGIN` when using another backend port. Production uses same-origin relative API URLs.
-
-```bash
-cd frontend
-npm run dev        # Development server (port 3000)
-npm run build      # Production build (static export)
-npm run lint       # Run ESLint
-```
-
-## Project Structure
-
-```
-openmcpbuild/
-├── pyproject.toml           # Package configuration
-├── README.md
-├── LICENSE
-├── .env.example
-├── openmcpbuild/
-│   ├── __init__.py
-│   ├── __main__.py          # CLI entry point
-│   ├── config.py            # Settings management
-│   ├── database.py          # DB session management
-│   ├── models.py            # SQLAlchemy models
-│   ├── main.py              # FastAPI app factory
-│   ├── api/
-│   │   ├── __init__.py
-│   │   └── routers/
-│   │       ├── connectors.py
-│   │       ├── mcp_servers.py
-│   │       ├── mcp_runtime.py
-│   │       └── playground.py
-│   ├── adapters/
-│   │   ├── __init__.py
-│   │   ├── base.py
-│   │   ├── openapi.py
-│   │   ├── graphql.py
-│   │   ├── grpc.py
-│   │   ├── soap.py
-│   │   ├── rest.py
-│   │   ├── db.py
-│   │   └── sdk.py
-│   ├── services/
-│   │   ├── __init__.py
-│   │   ├── mcp_runner.py
-│   │   └── export.py
-│   ├── cli/
-│   │   └── commands.py
-│   └── api/static/frontend/ # Built React app (included in package)
-├── frontend/                # React source code
-│   ├── src/
-│   ├── package.json
-│   ├── next.config.js
-│   └── tsconfig.json
-└── scripts/
-    └── build_frontend.py
-```
-
-## Building a release
-
-```bash
-python -m pip install build
-python scripts/build_frontend.py
-python -m build
-```
-
-Build the frontend before packaging a source checkout. A wheel build fails if static assets are absent. The resulting wheel and source archive include the UI; installing them does not run npm. Verify an installed wheel from outside the checkout with `python scripts/smoke_installed.py` using the environment where the wheel was installed.
-
-## Deployment examples
-
-These examples require further authentication and policy hardening before shared production use.
-
-### Docker
-
-```dockerfile
-FROM python:3.12-slim
-
-WORKDIR /app
-COPY . .
-RUN pip install --no-cache-dir .
-
-EXPOSE 8000
-CMD ["openmcpbuild", "serve"]
-```
-
-### Environment Variables
-
-Set these in production:
-
-```env
-DATABASE_URL=sqlite+aiosqlite:///data/openmcpbuild.db
-ENCRYPTION_KEY=your-production-fernet-key
-LITELLM_API_KEY=your-production-llm-key
-DEBUG=false
-```
-
-### Reverse Proxy (Nginx)
-
-```nginx
-server {
-    listen 80;
-    server_name your-domain.com;
-
-    location / {
-        proxy_pass http://localhost:8000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_read_timeout 300s;
-    }
-}
-```
-
-## API Documentation
-
-When running, visit:
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
-
-## MCP Client Configuration
-
-Start a saved server from the MCP Servers page and use the returned SSE URL in a client that supports SSE connections. Runtime ports begin at `MCP_RUNTIME_BASE_PORT` (9000 by default). Client-specific configuration varies; the Python `mcp.client.sse` module is a library, not a standalone stdio bridge.
-
-## License
-
-MIT License - see LICENSE file for details.
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Run tests: `pytest`
-5. Submit a PR
-
-## Support
-
-- Issues: GitHub Issues
-- Discussions: GitHub Discussions
+Released under the [MIT license](LICENSE).
